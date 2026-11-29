@@ -18,13 +18,13 @@ pub struct Rule {
 }
 
 impl Rule {
-    pub fn new(pattern: &str) -> Self {
-        let glob = Glob::new(pattern).unwrap_or_else(|e| panic!("Invalid pattern {pattern}: {e}"));
-        Rule {
+    pub fn new(pattern: &str) -> Result<Self> {
+        let glob = Glob::new(pattern)?;
+        Ok(Rule {
             pattern: glob.compile_matcher(),
             route: Box::new(no_route()),
             compiler: Box::new(copy),
-        }
+        })
     }
 }
 
@@ -38,9 +38,9 @@ impl Rules {
         Self::default()
     }
 
-    pub fn matches(mut self, pattern: &str, wrap: impl FnOnce(Rule) -> Rule) -> Self {
-        self.rules.push(wrap(Rule::new(pattern)));
-        self
+    pub fn matches(mut self, pattern: &str, wrap: impl FnOnce(Rule) -> Rule) -> Result<Self> {
+        self.rules.push(wrap(Rule::new(pattern)?));
+        Ok(self)
     }
 
     pub fn run(&self, src: &Path, dst: &Path) -> Result<()> {
