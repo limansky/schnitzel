@@ -35,7 +35,7 @@ impl Display for SchnitzelError {
             SchnitzelError::CompileError(e) => write!(f, "Compile error: {e}"),
             SchnitzelError::RouteError(e) => write!(f, "Invalid route: {e}"),
             SchnitzelError::IOError(e) => write!(f, "IO error: {e}"),
-            SchnitzelError::RuleError(e) => write!(f, "Invalid rule: {e}")
+            SchnitzelError::RuleError(e) => write!(f, "Invalid rule: {e}"),
         }
     }
 }
@@ -45,7 +45,7 @@ impl Error for SchnitzelError {
         match self {
             SchnitzelError::IOError(e) => Some(e),
             SchnitzelError::RuleError(e) => Some(e),
-            _ => None
+            _ => None,
         }
     }
 }
