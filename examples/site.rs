@@ -1,6 +1,12 @@
 use std::path::Path;
 
-use schnitzel::{Result, compiler::copy, markdown::markdown, route::{id_route, set_extension}, rule::Rules};
+use schnitzel::{
+    Result,
+    compiler::copy,
+    markdown::markdown,
+    route::{id_route, set_extension},
+    rule::Rules,
+};
 
 fn main() {
     println!("Building a site");
@@ -16,6 +22,8 @@ fn main() {
 fn compile() -> Result<()> {
     Rules::new()
         .matches("images/**", |r| r.route(id_route()).compile(copy))?
-        .matches("posts/*.md", |r| r.route(set_extension("html")).compile(markdown))?
+        .matches("posts/*.md", |r| {
+            r.route(set_extension("html")).compile(markdown)
+        })?
         .run(Path::new("examples"), Path::new("examples/_site"))
 }
