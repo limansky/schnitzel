@@ -27,6 +27,16 @@ impl Rule {
             compiler: Box::new(copy),
         })
     }
+
+    pub fn route(mut self, r: impl Route + 'static) -> Self {
+        self.route = Box::new(r);
+        self
+    }
+
+    pub fn compile(mut self, c: impl Compiler + 'static) -> Self {
+        self.compiler = Box::new(c);
+        self
+    }
 }
 
 #[derive(Default)]
@@ -51,6 +61,7 @@ impl Rules {
             if let Some(rule) = self.rules.iter().find(|r| r.pattern.is_match(normalized))
                 && let Some(out) = rule.route.route(normalized)
             {
+                println!("Compile {}", file.display());
                 let item = Item {
                     path: normalized.to_path_buf(),
                     content: Content::NotLoaded(file),

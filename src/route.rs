@@ -17,6 +17,10 @@ pub fn no_route() -> impl Route {
     |_: &Path| None
 }
 
+pub fn id_route() -> impl Route {
+    |path: &Path| Some(path.to_path_buf())
+}
+
 pub fn set_extension(ext: &str) -> impl Route {
     move |path: &Path| Some(path.with_extension(ext))
 }

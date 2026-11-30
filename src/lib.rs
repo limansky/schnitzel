@@ -8,7 +8,7 @@ pub enum SchnitzelError {
     RuleError(globset::Error),
 }
 
-type Result<T> = std::result::Result<T, SchnitzelError>;
+pub type Result<T> = std::result::Result<T, SchnitzelError>;
 
 pub mod compiler;
 pub mod item;
