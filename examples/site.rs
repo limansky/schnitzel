@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{path::Path, process::exit};
 
 use schnitzel::{
     Result,
@@ -15,7 +15,10 @@ fn main() {
 
     match res {
         Ok(_) => println!("Site compiled"),
-        Err(e) => println!("Site compilation error: {}", e),
+        Err(e) => {
+            eprintln!("Site compilation error: {}", e);
+            exit(1)
+        }
     };
 }
 

@@ -55,9 +55,10 @@ impl Rules {
     }
 
     pub fn run(&self, src: &Path, dst: &Path) -> Result<()> {
-        for file in walk(src)? {
+        let _ = fs::create_dir_all(dst);
+        let cdst = dst.canonicalize()?;
+        for file in walk(src, &cdst)? {
             let normalized = file.strip_prefix(src).unwrap(); // Shall not fail, cause src is always a prefix
-
             if let Some(rule) = self.rules.iter().find(|r| r.pattern.is_match(normalized))
                 && let Some(out) = rule.route.route(normalized)
             {
@@ -68,9 +69,7 @@ impl Rules {
                 };
                 let compiled = rule.compiler.compile(item)?;
                 let out = dst.join(out);
-                if let Some(parent) = out.parent()
-                    && !fs::exists(parent)?
-                {
+                if let Some(parent) = out.parent() {
                     fs::create_dir_all(parent)?;
                 }
 
@@ -88,12 +87,14 @@ impl Rules {
     }
 }
 
-fn walk(path: &Path) -> Result<Vec<PathBuf>> {
+fn walk(path: &Path, skip: &Path) -> Result<Vec<PathBuf>> {
     let mut files = Vec::new();
     for entry in fs::read_dir(path)? {
         let file_path = entry?.path();
         if file_path.is_dir() {
-            files.append(&mut walk(&file_path)?);
+            if file_path.canonicalize()? != skip {
+                files.append(&mut walk(&file_path, skip)?);
+            }
         } else {
             files.push(file_path);
         }
