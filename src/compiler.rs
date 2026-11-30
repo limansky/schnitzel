@@ -1,12 +1,4 @@
-use std::path::PathBuf;
-
-use crate::Result;
-
-#[derive(Debug)]
-pub struct Item {
-    pub path: PathBuf,
-    pub content: String,
-}
+use crate::{Result, item::Item};
 
 pub trait Compiler {
     fn compile(&self, item: Item) -> Result<Item>;
@@ -45,17 +37,28 @@ mod tests {
     use std::path::PathBuf;
 
     use crate::{
-        Result,
-        compiler::{Compiler, Item},
+        Result, SchnitzelError,
+        compiler::Compiler,
+        item::{Content, Item},
     };
 
     fn capitalize(mut item: Item) -> Result<Item> {
-        item.content = item.content.to_uppercase();
+        let content = match item.content {
+            Content::Text(s) => Ok(Content::Text(s.to_uppercase())),
+            _ => Err(SchnitzelError::CompileError(
+                "Cannot capitalize non text content".to_string(),
+            )),
+        };
+        item.content = content?;
         Ok(item)
     }
 
     fn reverse(mut item: Item) -> Result<Item> {
-        item.content = item.content.chars().rev().collect();
+        item.content = match item.content {
+            Content::Text(s) => Content::Text(s.chars().rev().collect()),
+            Content::Binary(b) => Content::Binary(b.into_iter().rev().collect()),
+            Content::NotLoaded(_) => panic!("This should'n happen in test"),
+        };
         Ok(item)
     }
 
@@ -63,11 +66,11 @@ mod tests {
     fn then_test() {
         let item = Item {
             path: PathBuf::from("foo.md"),
-            content: "Test me now".to_owned(),
+            content: Content::Text("Test me now".to_owned()),
         };
         assert_eq!(
             capitalize.then(reverse).compile(item).unwrap().content,
-            "WON EM TSET"
+            Content::Text("WON EM TSET".to_owned())
         );
     }
 }

@@ -7,7 +7,8 @@ use globset::{Glob, GlobMatcher};
 
 use crate::{
     Result,
-    compiler::{Compiler, Item, copy},
+    compiler::{Compiler, copy},
+    item::{Content, Item},
     route::{Route, no_route},
 };
 
@@ -52,17 +53,23 @@ impl Rules {
             {
                 let item = Item {
                     path: normalized.to_path_buf(),
-                    content: fs::read_to_string(file)?,
+                    content: Content::NotLoaded(file),
                 };
                 let compiled = rule.compiler.compile(item)?;
                 let out = dst.join(out);
                 if let Some(parent) = out.parent()
                     && !fs::exists(parent)?
                 {
-                    fs::create_dir(parent)?;
+                    fs::create_dir_all(parent)?;
                 }
 
-                fs::write(out, compiled.content)?;
+                match compiled.content {
+                    Content::Text(s) => fs::write(out, s)?,
+                    Content::Binary(b) => fs::write(out, b)?,
+                    Content::NotLoaded(source) => {
+                        fs::copy(&source, &out)?;
+                    }
+                }
             }
         }
 
