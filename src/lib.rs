@@ -11,7 +11,9 @@ pub enum SchnitzelError {
 pub type Result<T> = std::result::Result<T, SchnitzelError>;
 
 pub mod compiler;
+pub mod env;
 pub mod item;
+pub mod jinja;
 pub mod markdown;
 pub mod route;
 pub mod rule;

@@ -31,10 +31,10 @@ impl Item {
         }
     }
 
-    pub fn map_text(mut self, f: impl FnOnce(String) -> String) -> Result<Item> {
+    pub fn map_text(mut self, f: impl FnOnce(String) -> Result<String>) -> Result<Item> {
         match self.content {
             Content::Text(s) => {
-                self.content = Content::Text(f(s));
+                self.content = Content::Text(f(s)?);
                 Ok(self)
             }
             _ => Err(SchnitzelError::CompileError(format!(

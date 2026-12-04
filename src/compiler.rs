@@ -1,7 +1,7 @@
-use crate::{Result, item::Item};
+use crate::{Result, env::Env, item::Item};
 
 pub trait Compiler {
-    fn compile(&self, item: Item) -> Result<Item>;
+    fn compile(&self, item: Item, env: &Env) -> Result<Item>;
 
     fn then<C: Compiler>(self, next: C) -> Then<Self, C>
     where
@@ -13,22 +13,22 @@ pub trait Compiler {
 
 impl<F> Compiler for F
 where
-    F: Fn(Item) -> Result<Item>,
+    F: Fn(Item, &Env) -> Result<Item>,
 {
-    fn compile(&self, item: Item) -> Result<Item> {
-        self(item)
+    fn compile(&self, item: Item, env: &Env) -> Result<Item> {
+        self(item, env)
     }
 }
 
 pub struct Then<A, B>(A, B);
 
 impl<A: Compiler, B: Compiler> Compiler for Then<A, B> {
-    fn compile(&self, item: Item) -> Result<Item> {
-        self.1.compile(self.0.compile(item)?)
+    fn compile(&self, item: Item, env: &Env) -> Result<Item> {
+        self.1.compile(self.0.compile(item, env)?, env)
     }
 }
 
-pub fn copy(item: Item) -> Result<Item> {
+pub fn copy(item: Item, _: &Env) -> Result<Item> {
     Ok(item)
 }
 
@@ -39,10 +39,11 @@ mod tests {
     use crate::{
         Result, SchnitzelError,
         compiler::Compiler,
+        env::Env,
         item::{Content, Item},
     };
 
-    fn capitalize(mut item: Item) -> Result<Item> {
+    fn capitalize(mut item: Item, _: &Env) -> Result<Item> {
         let content = match item.content {
             Content::Text(s) => Ok(Content::Text(s.to_uppercase())),
             _ => Err(SchnitzelError::CompileError(
@@ -53,7 +54,7 @@ mod tests {
         Ok(item)
     }
 
-    fn reverse(mut item: Item) -> Result<Item> {
+    fn reverse(mut item: Item, _: &Env) -> Result<Item> {
         item.content = match item.content {
             Content::Text(s) => Content::Text(s.chars().rev().collect()),
             Content::Binary(b) => Content::Binary(b.into_iter().rev().collect()),
@@ -68,8 +69,15 @@ mod tests {
             path: PathBuf::from("foo.md"),
             content: Content::Text("Test me now".to_owned()),
         };
+
+        let env = Env::new("");
+
         assert_eq!(
-            capitalize.then(reverse).compile(item).unwrap().content,
+            capitalize
+                .then(reverse)
+                .compile(item, &env)
+                .unwrap()
+                .content,
             Content::Text("WON EM TSET".to_owned())
         );
     }

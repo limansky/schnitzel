@@ -8,6 +8,7 @@ use globset::{Glob, GlobMatcher};
 use crate::{
     Result,
     compiler::{Compiler, copy},
+    env::Env,
     item::{Content, Item},
     route::{Route, no_route},
 };
@@ -55,7 +56,8 @@ impl Rules {
     }
 
     pub fn run(&self, src: &Path, dst: &Path) -> Result<()> {
-        let _ = fs::create_dir_all(dst);
+        fs::create_dir_all(dst)?;
+        let env = Env::new(src);
         let cdst = dst.canonicalize()?;
         for file in walk(src, &cdst)? {
             let normalized = file.strip_prefix(src).unwrap(); // Shall not fail, cause src is always a prefix
@@ -67,7 +69,7 @@ impl Rules {
                     path: normalized.to_path_buf(),
                     content: Content::NotLoaded(file),
                 };
-                let compiled = rule.compiler.compile(item)?;
+                let compiled = rule.compiler.compile(item, &env)?;
                 let out = dst.join(out);
                 if let Some(parent) = out.parent() {
                     fs::create_dir_all(parent)?;
