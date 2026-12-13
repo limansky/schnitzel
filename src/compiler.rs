@@ -34,7 +34,7 @@ pub fn copy(item: Item, _: &Env) -> Result<Item> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
+    use std::{collections::HashMap, path::PathBuf};
 
     use crate::{
         Result, SchnitzelError,
@@ -68,6 +68,7 @@ mod tests {
         let item = Item {
             path: PathBuf::from("foo.md"),
             content: Content::Text("Test me now".to_owned()),
+            metadata: HashMap::new(),
         };
 
         let env = Env::new("");

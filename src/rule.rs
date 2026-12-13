@@ -65,10 +65,7 @@ impl Rules {
                 && let Some(out) = rule.route.route(normalized)
             {
                 println!("Compile {}", file.display());
-                let item = Item {
-                    path: normalized.to_path_buf(),
-                    content: Content::NotLoaded(file),
-                };
+                let item = Item::new(normalized.to_path_buf(), Content::NotLoaded(file));
                 let compiled = rule.compiler.compile(item, &env)?;
                 let out = dst.join(out);
                 if let Some(parent) = out.parent() {
