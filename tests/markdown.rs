@@ -26,7 +26,9 @@ fn renders_text_content() {
         Content::Text("# Title\n\nSome **bold** text.".into()),
     );
 
-    let out = markdown.compile(item, &Env::new(fixtures())).unwrap();
+    let out = markdown
+        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
+        .unwrap();
 
     assert!(text(&out).contains("<h1>Title</h1>"));
     assert!(text(&out).contains("<strong>bold</strong>"));
@@ -37,7 +39,9 @@ fn loads_file_and_strips_front_matter() {
     let file = fixtures().join("posts/post.md");
     let item = Item::new("posts/post.md", Content::NotLoaded(file));
 
-    let out = markdown.compile(item, &Env::new(fixtures())).unwrap();
+    let out = markdown
+        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
+        .unwrap();
 
     assert!(text(&out).contains("<em>emphasis</em>"));
     assert!(
@@ -55,5 +59,9 @@ fn loads_file_and_strips_front_matter() {
 fn rejects_binary_content() {
     let item = Item::new("img.gif", Content::Binary(vec![0x47, 0x49, 0x46]));
 
-    assert!(markdown.compile(item, &Env::new(fixtures())).is_err());
+    assert!(
+        markdown
+            .compile(item, &Env::new(fixtures(), &[], Vec::new()))
+            .is_err()
+    );
 }

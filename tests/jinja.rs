@@ -27,7 +27,7 @@ fn renders_body_and_metadata() {
         .insert("title".into(), Value::from("My title"));
 
     let out = apply_template("templates/page.html")
-        .compile(item, &Env::new(fixtures()))
+        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
         .unwrap();
 
     assert_eq!(
@@ -41,7 +41,7 @@ fn does_not_escape_body() {
     let item = Item::new("a.html", Content::Text("<p>a & b</p>".into()));
 
     let out = apply_template("templates/page.html")
-        .compile(item, &Env::new(fixtures()))
+        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
         .unwrap();
 
     assert!(text(&out).contains("<main><p>a & b</p></main>"));
@@ -55,7 +55,7 @@ fn uses_front_matter_of_unloaded_item() {
     let item = Item::new("pages/about.html", Content::NotLoaded(file));
 
     let out = apply_template("templates/page.html")
-        .compile(item, &Env::new(fixtures()))
+        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
         .unwrap();
 
     assert!(text(&out).contains("<title>About</title>"));
@@ -69,7 +69,7 @@ fn markdown_then_template_keeps_metadata() {
 
     let out = markdown
         .then(apply_template("templates/page.html"))
-        .compile(item, &Env::new(fixtures()))
+        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
         .unwrap();
 
     assert!(text(&out).contains("<title>Hello</title>"));
@@ -81,7 +81,8 @@ fn markdown_then_template_keeps_metadata() {
 fn missing_template_is_an_error() {
     let item = Item::new("a.html", Content::Text("hello".into()));
 
-    let res = apply_template("templates/missing.html").compile(item, &Env::new(fixtures()));
+    let res = apply_template("templates/missing.html")
+        .compile(item, &Env::new(fixtures(), &[], Vec::new()));
 
     assert!(res.is_err());
 }

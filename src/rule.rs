@@ -15,8 +15,8 @@ use crate::{
 
 pub struct Rule {
     pattern: GlobMatcher,
-    route: Box<dyn Route>,
-    compiler: Box<dyn Compiler>,
+    pub(crate) route: Box<dyn Route>,
+    pub(crate) compiler: Box<dyn Compiler>,
 }
 
 impl Rule {
@@ -38,6 +38,10 @@ impl Rule {
         self.compiler = Box::new(c);
         self
     }
+
+    pub fn matches(&self, path: &Path) -> bool {
+        self.pattern.is_match(path)
+    }
 }
 
 #[derive(Default)]
@@ -57,33 +61,34 @@ impl Rules {
 
     pub fn run(&self, src: &Path, dst: &Path) -> Result<()> {
         fs::create_dir_all(dst)?;
-        let env = Env::new(src);
         let cdst = dst.canonicalize()?;
-        for file in walk(src, &cdst)? {
-            let normalized = file.strip_prefix(src).unwrap(); // Shall not fail, cause src is always a prefix
-            if let Some(rule) = self.rules.iter().find(|r| r.pattern.is_match(normalized))
-                && let Some(out) = rule.route.route(normalized)
-            {
-                println!("Compile {}", file.display());
-                let item = Item::new(normalized.to_path_buf(), Content::NotLoaded(file));
-                let compiled = rule.compiler.compile(item, &env)?;
-                let out = dst.join(out);
-                if let Some(parent) = out.parent() {
-                    fs::create_dir_all(parent)?;
-                }
+        let srcs = walk(src, &cdst)?;
+        let env = Env::new(src, &self.rules, srcs);
 
-                match compiled.content {
-                    Content::Text(s) => fs::write(out, s)?,
-                    Content::Binary(b) => fs::write(out, b)?,
-                    Content::NotLoaded(source) => {
-                        fs::copy(&source, &out)?;
-                    }
-                }
+        for (p, r) in &env.sources {
+            if let Some(out) = r.route.route(p) {
+                let item = env.load(p)?;
+                write(&item, &dst.join(out))?;
             }
         }
 
         Ok(())
     }
+}
+
+fn write(item: &Item, out: &Path) -> Result<()> {
+    if let Some(parent) = out.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    match item.content {
+        Content::Text(ref s) => fs::write(out, s)?,
+        Content::Binary(ref b) => fs::write(out, b)?,
+        Content::NotLoaded(ref source) => {
+            fs::copy(source, out)?;
+        }
+    }
+    Ok(())
 }
 
 fn walk(path: &Path, skip: &Path) -> Result<Vec<PathBuf>> {

@@ -71,7 +71,7 @@ mod tests {
             metadata: HashMap::new(),
         };
 
-        let env = Env::new("");
+        let env = Env::new("", &[], Vec::new());
 
         assert_eq!(
             capitalize
