@@ -16,7 +16,7 @@ pub struct Env<'r> {
     pub root: PathBuf,
     pub(crate) sources: HashMap<PathBuf, &'r Rule>,
     store: RefCell<HashMap<PathBuf, Rc<Item>>>,
-    in_progres: RefCell<HashSet<PathBuf>>,
+    in_progress: RefCell<HashSet<PathBuf>>,
 }
 
 impl<'r> Env<'r> {
@@ -33,7 +33,7 @@ impl<'r> Env<'r> {
             root,
             sources,
             store: RefCell::default(),
-            in_progres: RefCell::default(),
+            in_progress: RefCell::default(),
         }
     }
 
@@ -43,22 +43,23 @@ impl<'r> Env<'r> {
             return Ok(item);
         }
 
-        if !self.in_progres.borrow_mut().insert(path.to_path_buf()) {
+        let rule = self
+            .sources
+            .get(path)
+            .ok_or_else(|| CompileError(format!("Unknown path: {}", path.display())))?;
+
+        if !self.in_progress.borrow_mut().insert(path.to_path_buf()) {
             return Err(CompileError(format!(
                 "Circular dependency: {}",
                 path.display()
             )));
         }
 
-        let rule = self
-            .sources
-            .get(path)
-            .ok_or(CompileError(format!("Unknown path: {}", path.display())))?;
         let i = Item::new(path, Content::NotLoaded(self.root.join(path)));
 
-        let result = rule.compiler.compile(i, self)?;
-        self.in_progres.borrow_mut().remove(path);
-        let item = Rc::new(result);
+        let result = rule.compiler.compile(i, self);
+        self.in_progress.borrow_mut().remove(path);
+        let item = Rc::new(result?);
 
         self.store
             .borrow_mut()
