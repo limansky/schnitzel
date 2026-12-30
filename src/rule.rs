@@ -6,7 +6,7 @@ use std::{
 use globset::{Glob, GlobMatcher};
 
 use crate::{
-    Result,
+    Result, SchnitzelError,
     compiler::{Compiler, copy},
     env::Env,
     item::{Content, Item},
@@ -86,6 +86,12 @@ fn write(item: &Item, out: &Path) -> Result<()> {
         Content::Binary(ref b) => fs::write(out, b)?,
         Content::NotLoaded(ref source) => {
             fs::copy(source, out)?;
+        }
+        Content::Jinja(_) => {
+            return Err(SchnitzelError::RouteError(format!(
+                "Template {} can't be written",
+                item.path.display()
+            )));
         }
     }
     Ok(())

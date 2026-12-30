@@ -58,7 +58,7 @@ mod tests {
         item.content = match item.content {
             Content::Text(s) => Content::Text(s.chars().rev().collect()),
             Content::Binary(b) => Content::Binary(b.into_iter().rev().collect()),
-            Content::NotLoaded(_) => panic!("This should'n happen in test"),
+            Content::NotLoaded(_) | Content::Jinja(_) => panic!("This should'n happen in test"),
         };
         Ok(item)
     }

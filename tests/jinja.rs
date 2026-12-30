@@ -2,15 +2,33 @@ use std::path::PathBuf;
 
 use minijinja::Value;
 use schnitzel::{
-    compiler::Compiler,
+    compiler::{Compiler, copy},
     env::Env,
     item::{Content, Item},
-    jinja::apply_template,
+    jinja::{apply_template, template},
     markdown::markdown,
+    rule::Rule,
 };
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+}
+
+/// Templates are compiled with `template`; pages are plain files.
+fn rules() -> Vec<Rule> {
+    vec![
+        Rule::new("templates/*").unwrap().compile(template),
+        Rule::new("pages/*").unwrap().compile(copy),
+    ]
+}
+
+/// An `Env` over the fixtures that knows about the template and the page.
+fn env(rules: &[Rule]) -> Env<'_> {
+    let paths = ["templates/page.html", "pages/about.html"]
+        .iter()
+        .map(|id| fixtures().join(id))
+        .collect();
+    Env::new(fixtures(), rules, paths)
 }
 
 fn text(item: &Item) -> &str {
@@ -27,7 +45,7 @@ fn renders_body_and_metadata() {
         .insert("title".into(), Value::from("My title"));
 
     let out = apply_template("templates/page.html")
-        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
+        .compile(item, &env(&rules()))
         .unwrap();
 
     assert_eq!(
@@ -41,7 +59,7 @@ fn does_not_escape_body() {
     let item = Item::new("a.html", Content::Text("<p>a & b</p>".into()));
 
     let out = apply_template("templates/page.html")
-        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
+        .compile(item, &env(&rules()))
         .unwrap();
 
     assert!(text(&out).contains("<main><p>a & b</p></main>"));
@@ -55,7 +73,7 @@ fn uses_front_matter_of_unloaded_item() {
     let item = Item::new("pages/about.html", Content::NotLoaded(file));
 
     let out = apply_template("templates/page.html")
-        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
+        .compile(item, &env(&rules()))
         .unwrap();
 
     assert!(text(&out).contains("<title>About</title>"));
@@ -69,7 +87,7 @@ fn markdown_then_template_keeps_metadata() {
 
     let out = markdown
         .then(apply_template("templates/page.html"))
-        .compile(item, &Env::new(fixtures(), &[], Vec::new()))
+        .compile(item, &env(&rules()))
         .unwrap();
 
     assert!(text(&out).contains("<title>Hello</title>"));
@@ -81,8 +99,33 @@ fn markdown_then_template_keeps_metadata() {
 fn missing_template_is_an_error() {
     let item = Item::new("a.html", Content::Text("hello".into()));
 
-    let res = apply_template("templates/missing.html")
-        .compile(item, &Env::new(fixtures(), &[], Vec::new()));
+    let res = apply_template("templates/missing.html").compile(item, &env(&rules()));
 
     assert!(res.is_err());
+}
+
+#[test]
+fn non_template_item_is_an_error() {
+    let item = Item::new("a.html", Content::Text("hello".into()));
+
+    // pages/about.html exists in the Env, but it's compiled with `copy`.
+    let res = apply_template("pages/about.html").compile(item, &env(&rules()));
+
+    assert!(res.is_err());
+}
+
+#[test]
+fn template_compiler_produces_jinja_content() {
+    let item = Item::new("t.html", Content::Text("<b>{{ body }}</b>".into()));
+
+    let out = template(item, &env(&rules())).unwrap();
+
+    assert_eq!(out.content, Content::Jinja("<b>{{ body }}</b>".into()));
+}
+
+#[test]
+fn template_compiler_rejects_invalid_syntax() {
+    let item = Item::new("t.html", Content::Text("{% if %}".into()));
+
+    assert!(template(item, &env(&rules())).is_err());
 }

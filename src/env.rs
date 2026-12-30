@@ -5,6 +5,8 @@ use std::{
     rc::Rc,
 };
 
+use globset::Glob;
+
 use crate::{
     Result,
     SchnitzelError::CompileError,
@@ -66,5 +68,12 @@ impl<'r> Env<'r> {
             .insert(path.to_path_buf(), item.clone());
 
         Ok(item)
+    }
+
+    pub fn load_all(&self, pattern: &str) -> Result<Vec<Rc<Item>>> {
+        let glob = Glob::new(pattern)?.compile_matcher();
+        let mut paths: Vec<&PathBuf> = self.sources.keys().filter(|p| glob.is_match(p)).collect();
+        paths.sort();
+        paths.into_iter().map(|p| self.load(p)).collect()
     }
 }

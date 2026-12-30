@@ -17,6 +17,7 @@ pub struct Item {
 pub enum Content {
     Text(String),
     Binary(Vec<u8>),
+    Jinja(String),
     NotLoaded(PathBuf),
 }
 
@@ -39,17 +40,21 @@ impl Item {
                 self.content = Content::Text(c);
                 Ok(self)
             }
-            Content::Binary(_) => Err(SchnitzelError::CompileError(format!(
+            Content::Binary(_) | Content::Jinja(_) => Err(SchnitzelError::CompileError(format!(
                 "Text content expected for {}",
                 self.path.display()
             ))),
         }
     }
 
-    pub fn map_text(mut self, f: impl FnOnce(String) -> Result<String>) -> Result<Item> {
+    pub fn map_text(self, f: impl FnOnce(String) -> Result<String>) -> Result<Item> {
+        self.map_text_content(|s| Ok(Content::Text(f(s)?)))
+    }
+
+    pub fn map_text_content(mut self, f: impl FnOnce(String) -> Result<Content>) -> Result<Item> {
         match self.content {
             Content::Text(s) => {
-                self.content = Content::Text(f(s)?);
+                self.content = f(s)?;
                 Ok(self)
             }
             _ => Err(SchnitzelError::CompileError(format!(
